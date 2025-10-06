@@ -28,6 +28,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Копируем исходный код приложения
 COPY . .
 
+# Делаем стартовый скрипт исполняемым
+RUN chmod +x start.sh
+
 # Устанавливаем переменные окружения
 ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
@@ -40,5 +43,5 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD python -c "import requests; requests.get('https://api.telegram.org', timeout=5)" || exit 1
 
-# Команда запуска
-CMD ["python", "interactive_bot.py"]
+# Команда запуска через стартовый скрипт
+CMD ["./start.sh"]
