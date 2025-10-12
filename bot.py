@@ -146,6 +146,9 @@ class TennisSlotsBot:
             
             # Получаем текущие слоты
             current_slots = self.get_current_week_slots()
+            if current_slots is None:
+                logger.error("Не удалось получить слоты на текущую неделю")
+                return
             logger.info(f"Найдено {len(current_slots)} слотов на текущую неделю")
             
             # Ищем новые слоты

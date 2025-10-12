@@ -1,7 +1,7 @@
 import requests
 import json
 from datetime import datetime, timedelta
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 import logging
 import os
 from dotenv import load_dotenv
@@ -59,7 +59,7 @@ class TennisSlotsParser:
             logger.error(f"Ошибка в формате даты: {e}")
             return []
 
-    def get_available_slots_for_date(self, date: str) -> List[int]:
+    def get_available_slots_for_date(self, date: str) -> Optional[List[int]]:
         """
         Получает доступные слоты для конкретной даты.
         
@@ -83,15 +83,15 @@ class TennisSlotsParser:
             
         except requests.exceptions.RequestException as e:
             logger.error(f"Ошибка при запросе к API для даты {date}: {e}")
-            return []
+            return None
         except json.JSONDecodeError as e:
             logger.error(f"Ошибка при парсинге JSON для даты {date}: {e}")
-            return []
+            return None
         except Exception as e:
             logger.error(f"Неожиданная ошибка для даты {date}: {e}")
-            return []
+            return None
 
-    def get_available_slots_for_period(self, start_date: str, days: int = 7) -> List[datetime]:
+    def get_available_slots_for_period(self, start_date: str, days: int = 7) -> Optional[List[datetime]]:
         """
         Получает все доступные слоты на указанный период.
 
@@ -111,7 +111,10 @@ class TennisSlotsParser:
         
         for date in dates:
             available_hours = self.get_available_slots_for_date(date)
-            
+
+            if available_hours is None:
+                logger.error(f"Не удалось получить слоты для даты {date}")
+                return None
             for hour in available_hours:
                 # Создаем datetime объект для каждого доступного часа
                 slot_datetime = datetime.strptime(f"{date} {hour:02d}:00:00", '%Y-%m-%d %H:%M:%S')
