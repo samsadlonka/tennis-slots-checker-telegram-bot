@@ -18,24 +18,16 @@ class TennisSlotsParser:
     def __init__(self):
         self.base_url = "https://kort40.online/api/get-available-times/"
         self.headers = {
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-            'Accept-Encoding': 'gzip, deflate, br, zstd',
-            'Accept-Language': 'ru,en;q=0.9',
-            'Cache-Control': 'max-age=0',
-            'Connection': 'keep-alive',
-            'Cookie': f'csrftoken=k02j4ggNvdjUKOwPf6M48HGaKW1cDTsR; sessionid={SESSION_ID}',
-            'Host': 'kort40.online',
-            'Sec-Fetch-Dest': 'document',
-            'Sec-Fetch-Mode': 'navigate',
-            'Sec-Fetch-Site': 'none',
-            'Sec-Fetch-User': '?1',
-            'Upgrade-Insecure-Requests': '1',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 YaBrowser/25.8.0.0 Safari/537.36',
-            'dnt': '1',
-            'sec-ch-ua': '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
-            'sec-ch-ua-mobile': '?0',
-            'sec-ch-ua-platform': '"Windows"',
-            'sec-gpc': '1'
+            'Accept': 'application/json, text/plain, */*',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Accept-Language': 'ru',
+            'Cookie': f'csrftoken=lzXRIQrzgnEK5RzLhlLchWdQUiqcOXP8; sessionid={SESSION_ID}',
+            'Priority': 'u=3, i',
+            'Referer': 'https://kort40.online/reserve',
+            'Sec-Fetch-Dest': 'empty',
+            'Sec-Fetch-Mode': 'cors',
+            'Sec-Fetch-Site': 'same-origin',
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0.1 Safari/605.1.15'
         }
 
     def get_dates_for_period(self, start_date: str, days: int = 7) -> List[str]:
@@ -74,6 +66,15 @@ class TennisSlotsParser:
         try:
             logger.info(f"Запрашиваем слоты для даты: {date}")
             response = requests.get(url, headers=self.headers, timeout=10)
+            
+            logger.info(f"Статус ответа: {response.status_code}")
+            logger.info(f"Заголовки ответа: {dict(response.headers)}")
+            
+            if response.status_code == 401:
+                logger.error("401 Unauthorized - проверьте SESSION_ID и csrftoken")
+                logger.error(f"Тело ответа: {response.text}")
+                return None
+                
             response.raise_for_status()
             
             data = response.json()
@@ -83,6 +84,9 @@ class TennisSlotsParser:
             
         except requests.exceptions.RequestException as e:
             logger.error(f"Ошибка при запросе к API для даты {date}: {e}")
+            if hasattr(e, 'response') and e.response is not None:
+                logger.error(f"Статус ответа: {e.response.status_code}")
+                logger.error(f"Тело ответа: {e.response.text}")
             return None
         except json.JSONDecodeError as e:
             logger.error(f"Ошибка при парсинге JSON для даты {date}: {e}")
@@ -142,15 +146,24 @@ def main():
     # Тестируем разные периоды
     print("\n📅 Слоты на неделю:")
     week_slots = parser.get_available_slots_for_period(start_date, days=7)
-    print(f"Найдено: {len(week_slots)} слотов")
+    if week_slots is not None:
+        print(f"Найдено: {len(week_slots)} слотов")
+    else:
+        print("Ошибка при получении слотов")
 
     print("\n📅 Слоты на две недели:")
     two_weeks_slots = parser.get_available_slots_for_period(start_date, days=14)
-    print(f"Найдено: {len(two_weeks_slots)} слотов")
+    if two_weeks_slots is not None:
+        print(f"Найдено: {len(two_weeks_slots)} слотов")
+    else:
+        print("Ошибка при получении слотов")
 
     print("\n📅 Слоты на месяц:")
     month_slots = parser.get_available_slots_for_period(start_date, days=30)
-    print(f"Найдено: {len(month_slots)} слотов")
+    if month_slots is not None:
+        print(f"Найдено: {len(month_slots)} слотов")
+    else:
+        print("Ошибка при получении слотов")
 
 
 if __name__ == "__main__":
